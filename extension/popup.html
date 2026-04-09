@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { width: 250px; font-family: sans-serif; padding: 10px; background: #f4f7f6; color: #333; }
+        h2 { color: #2c3e50; font-size: 1.2rem; margin-bottom: 5px; }
+        button { 
+            width: 100%; padding: 10px; margin: 5px 0; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;
+            transition: all 0.3s;
+        }
+        .start { background: #27ae60; color: white; }
+        .stop { background: #c0392b; color: white; }
+        .start:hover { background: #219150; }
+        .stop:hover { background: #a93226; }
+        .status { font-size: 0.9rem; color: #7f8c8d; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h2>MIKIO GMeet</h2>
+    <button id="startBtn" class="start">Start Monitoring</button>
+    <button id="stopBtn" class="stop">Stop & Sync MOM</button>
+    <div id="status" class="status">Idle</div>
+    <script src="popup.js"></script>
+</body>
+</html>

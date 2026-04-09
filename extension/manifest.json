@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "MIKIO - GMeet AI Companion",
+  "version": "1.0",
+  "description": "Real-time GMeet attention tracking and transcription.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*",
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "css": ["styles.css"],
+      "js": ["face-api.min.js", "content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["models/*"],
+      "matches": ["https://meet.google.com/*"]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+/* MIKIO Floating Orb Styles */
+#mikio-orb {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #5d34a5, #210b4d);
+    box-shadow: 0 0 20px rgba(93, 52, 165, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: mikio-pulse 3s infinite ease-in-out;
+}
+
+#mikio-orb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 30px rgba(93, 52, 165, 0.8);
+}
+
+#mikio-orb.tracking {
+    animation: mikio-pulse-tracking 1.5s infinite ease-in-out;
+}
+
+@keyframes mikio-pulse {
+    0%, 100% { box-shadow: 0 0 15px rgba(93, 52, 165, 0.4); }
+    50% { box-shadow: 0 0 25px rgba(93, 52, 165, 0.7); }
+}
+
+@keyframes mikio-pulse-tracking {
+    0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 127, 0.4); }
+    50% { box-shadow: 0 0 35px rgba(0, 255, 127, 0.7); }
+}
+
+/* Chat Window */
+#mikio-chat {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    width: 320px;
+    height: 450px;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    z-index: 9998;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#mikio-chat-header {
+    padding: 15px;
+    background: rgba(93, 52, 165, 0.85);
+    color: white;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+}
+
+#mikio-chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mikio-msg {
+    padding: 8px 12px;
+    border-radius: 12px;
+    max-width: 85%;
+    font-size: 0.9rem;
+}
+
+.user-msg {
+    align-self: flex-end;
+    background: #5d34a5;
+    color: white;
+}
+
+.ai-msg {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.6);
+    color: #333;
+    border: 1px solid rgba(0,0,0,0.05);
+}
+
+#mikio-chat-input-area {
+    padding: 15px;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid rgba(0,0,0,0.05);
+}
+
+#mikio-chat-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 20px;
+    outline: none;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+#mikio-send-btn {
+    background: #5d34a5;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
