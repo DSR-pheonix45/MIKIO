@@ -36,7 +36,7 @@ async function trackLoop() {
     for (const p of participants) {
         if (p.video && p.video.readyState === 4 && !p.video.paused) {
             try {
-                const detections = await faceapi.detectSingleFace(p.video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                const detections = await faceapi.detectSingleFace(p.video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.7 })).withFaceExpressions();
                 
                 if (detections) {
                     const topExpression = Object.entries(detections.expressions).reduce((a, b) => a[1] > b[1] ? a : b);
@@ -44,14 +44,18 @@ async function trackLoop() {
                         name: p.name,
                         attentive: true,
                         expression: topExpression[0],
-                        score: topExpression[1]
+                        score: topExpression[1],
+                        image: null
                     });
                 } else {
+                    // Distracted - Capture Photo
+                    const photo = captureFrame(p.video);
                     data.push({
                         name: p.name,
                         attentive: false,
                         expression: 'none',
-                        score: 0
+                        score: 0,
+                        image: photo
                     });
                 }
             } catch (e) {
@@ -65,6 +69,20 @@ async function trackLoop() {
     }
 
     setTimeout(trackLoop, 3000); // Track every 3 seconds
+}
+
+function captureFrame(video) {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.5); // 0.5 quality to keep payload small
+    } catch (e) {
+        console.error("MIKIO: Capture failed", e);
+        return null;
+    }
 }
 
 function getParticipants() {

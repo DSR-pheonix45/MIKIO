@@ -4,9 +4,10 @@ import json
 import base64
 import time
 from fastapi import FastAPI, Request, BackgroundTasks
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List, Dict
+from typing import List, Dict, Optional
 from dotenv import load_dotenv
 
 # Load .env file
@@ -23,6 +24,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Ensure captures directory exists
+os.makedirs("captures", exist_ok=True)
+
+# Mount captures folder to serve images via URL
+app.mount("/captures", StaticFiles(directory="captures"), name="captures")
+
 # Store attention data in-memory
 sessions = {}
 
@@ -31,6 +38,7 @@ class Participation(BaseModel):
     attentive: bool
     expression: str
     score: float
+    image: Optional[str] = None
 
 class Report(BaseModel):
     sessionId: str
@@ -58,7 +66,7 @@ async def report(data: Report):
                 "attentive_hits": 0, 
                 "total_hits": 0, 
                 "expressions": {},
-                "distraction_timestamps": []
+                "distractions": [] # Stores {"time": str, "img": str}
             }
         
         scores_obj = sessions[sid]["scores"][p.name]
@@ -67,8 +75,27 @@ async def report(data: Report):
         if p.attentive:
             scores_obj["attentive_hits"] += 1
         else:
-            # Record the timestamp of the distraction
-            scores_obj["distraction_timestamps"].append(curr_time)
+            # Record the timestamp and image of the distraction
+            # Limit to 10 photos per person in a session to save memory
+            if len(scores_obj["distractions"]) < 10:
+                image_url = None
+                if p.image and p.image.startswith("data:image"):
+                    try:
+                        # Decode and save the image
+                        header, encoded = p.image.split(",", 1)
+                        img_bytes = base64.b64decode(encoded)
+                        filename = f"{sid}_{p.name}_{data.timestamp}.jpg".replace(" ", "_").replace(":", "-")
+                        filepath = os.path.join("captures", filename)
+                        with open(filepath, "wb") as f:
+                            f.write(img_bytes)
+                        image_url = f"http://localhost:8000/captures/{filename}"
+                    except Exception as e:
+                        print(f"MIKIO: Failed to save image: {e}")
+
+                scores_obj["distractions"].append({
+                    "time": curr_time,
+                    "img": image_url # Store URL instead of base64
+                })
         
         scores_obj["expressions"][p.expression] = scores_obj["expressions"].get(p.expression, 0) + 1
 
@@ -77,8 +104,37 @@ async def report(data: Report):
 @app.get("/scores/{sessionId}")
 async def get_scores(sessionId: str):
     if sessionId not in sessions:
-        return {"error": "Session not found"}
+        sessions[sessionId] = {"history": [], "summary": None, "scores": {}}
     
+    # 🕵️ Scan disk for images belonging to this session
+    # This ensures "captured" photos show up even after server restart
+    if os.path.exists("captures"):
+        for filename in os.listdir("captures"):
+            if filename.startswith(sessionId) and filename.endswith(".jpg"):
+                # Filename scheme: {sessionId}_{name}_{timestamp}.jpg
+                parts = filename[:-4].split("_")
+                if len(parts) >= 3:
+                    p_name = parts[1].replace("-", " ") 
+                    img_url = f"http://localhost:8000/captures/{filename}"
+                    
+                    if p_name not in sessions[sessionId]["scores"]:
+                        sessions[sessionId]["scores"][p_name] = {
+                            "attentive_hits": 100, # Assume 100% if we only have archived photos
+                            "total_hits": 100, 
+                            "expressions": {},
+                            "distractions": []
+                        }
+                    
+                    # Avoid duplicates
+                    score_obj = sessions[sessionId]["scores"][p_name]
+                    if not any(d['img'] == img_url for d in score_obj["distractions"]):
+                        # Try to extract a readable time if possible
+                        # For simplicity, we just use "Captured"
+                        score_obj["distractions"].append({
+                            "time": "Captured",
+                            "img": img_url
+                        })
+
     final_scores = {}
     for name, data in sessions[sessionId]["scores"].items():
         attention_percent = (data["attentive_hits"] / data["total_hits"]) * 100
@@ -89,7 +145,7 @@ async def get_scores(sessionId: str):
             "score": round(attention_percent, 2),
             "dominant_expression": dominant_expr,
             "total_time": data["total_hits"] * 3,
-            "distractions": data["distraction_timestamps"]
+            "distractions": data["distractions"]
         }
     
     return final_scores

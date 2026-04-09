@@ -27,11 +27,11 @@ else:
     
     col1, col2 = st.columns([1, 2])
     
-    with col1:
-        st.subheader("📊 Attentiveness Scoreboard")
-        scores_res = requests.get(f"http://localhost:8000/scores/{selected_session}")
-        if scores_res.status_code == 200:
-            scores_data = scores_res.json()
+    scores_res = requests.get(f"http://localhost:8000/scores/{selected_session}")
+    if scores_res.status_code == 200:
+        scores_data = scores_res.json()
+        with col1:
+            st.subheader("📊 Attentiveness Scoreboard")
             if scores_data:
                 df = pd.DataFrame.from_dict(scores_data, orient='index')
                 df = df.reset_index().rename(columns={
@@ -41,8 +41,9 @@ else:
                     'distractions': 'Distraction Times'
                 })
                 # Safety check for column names
-                if 'Distraction Times' in df.columns:
-                    df['Distraction Times'] = df['Distraction Times'].apply(lambda x: ", ".join(x[-5:]) if isinstance(x, list) else "")
+                if 'distractions' in df.columns:
+                    df['Distraction Times'] = df['distractions'].apply(lambda x: ", ".join([d['time'] for d in x]) if isinstance(x, list) else "")
+                    df = df.drop(columns=['distractions'])
                 
                 st.table(df)
                 
@@ -51,21 +52,25 @@ else:
                     st.bar_chart(df.set_index('Name')['Attention %'])
             else:
                 st.write("Tracking initial data...")
-        else:
-            st.error("Could not fetch scores for this session.")
-            
-    with col2:
-        st.subheader("📝 Minutes of Meeting (MOM)")
-        # In a real app, we might need a button to "Finalize and Generate MOM"
-        # but here we show what we have.
-        session_info_res = requests.get(f"http://localhost:8000/scores/{selected_session}")
-        # Actually I need an endpoint for the MOM specifically if it's stored.
-        # For now, let's just use the server's internal state.
         
-        st.info("MOM will appear here once the meeting is ended via the extension.")
-        # placeholder for summary
-        # summary = requests.get(...)
-        # st.write(summary)
+        with col2:
+            st.subheader("📸 Distraction Gallery")
+            if scores_data:
+                for name, details in scores_data.items():
+                    if details.get('distractions'):
+                        st.markdown(f"### {name}")
+                        cols = st.columns(3)
+                        for i, dist in enumerate(details['distractions']):
+                            with cols[i % 3]:
+                                if dist.get('img'):
+                                    st.image(dist['img'], caption=dist['time'], use_container_width=True)
+                                else:
+                                    st.caption(f"Distracted at {dist['time']}")
+            else:
+                st.info("Gallery will appear as soon as distraction is detected.")
+    else:
+        st.error("Could not fetch scores for this session.")
+            
 
 st.sidebar.title("Help")
 st.sidebar.markdown("""
